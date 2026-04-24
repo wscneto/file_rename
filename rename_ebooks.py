@@ -47,10 +47,15 @@ def unique_target(directory: Path, base_name: str) -> Path:
 
 
 def rename_ebooks(folder: Path, recursive: bool, dry_run: bool) -> None:
-    if not folder.exists() or not folder.is_dir():
-        raise ValueError(f"Invalid directory: {folder}")
+    if not folder.exists():
+        raise ValueError(f"Path does not exist: {folder}")
 
-    iterator = folder.rglob("*") if recursive else folder.iterdir()
+    if folder.is_file():
+        iterator = (folder,)
+    elif folder.is_dir():
+        iterator = folder.rglob("*") if recursive else folder.iterdir()
+    else:
+        raise ValueError(f"Invalid path: {folder}")
     renamed = 0
 
     for path in iterator:
@@ -79,13 +84,16 @@ def rename_ebooks(folder: Path, recursive: bool, dry_run: bool) -> None:
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Rename ebook files to lowercase, underscore-separated names."
+        description=(
+            "Rename ebook files to lowercase, underscore-separated names. "
+            "Accepts a directory or a single file path."
+        )
     )
     parser.add_argument(
-        "folder",
+        "path",
         nargs="?",
         default=str(Path.home() / "library"),
-        help="Target folder (default: ~/library)",
+        help="Target directory or file (default: ~/library)",
     )
     parser.add_argument(
         "--recursive",
@@ -102,7 +110,7 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    rename_ebooks(Path(args.folder).expanduser(), args.recursive, args.dry_run)
+    rename_ebooks(Path(args.path).expanduser(), args.recursive, args.dry_run)
 
 
 if __name__ == "__main__":
